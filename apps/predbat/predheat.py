@@ -845,7 +845,7 @@ class PredHeat:
                 )
                 self.set_state(
                     self.prefix + ".heat_energy_" + key,
-                    state=heat_energy_predict_minute[offset],
+                    state=heat_energy_predict_minute[offset] + self.heat_energy_predict_offset[key],
                     attributes={"friendly_name": "Predict heating energy " + name, "state_class": "measurement", "unit_of_measurement": "kWh"},
                 )
                 self.set_state(self.prefix + ".cost_" + key, state=dp2(cost_minute[offset]), attributes={"friendly_name": "Predicted cost " + name, "state_class": "measurement", "unit_of_measurement": "p"})
@@ -944,7 +944,10 @@ class PredHeat:
         self.load_target_schedule(schedule_start)
         self.heating_energy, _ = self.minute_data_entity(now_utc, "heating_energy", incrementing=True, smoothing=True, scaling=self.heating_energy_scaling)
 
-        self.heat_energy_today = self.heating_energy.get(0, 0) - self.heating_energy.get(self.minutes_now - self.day_start_minute, 0)
+        heat_midnight_minute = self.minutes_now - self.day_start_minute
+        heat_energy_midnight = self.heating_energy.get(heat_midnight_minute, 0)
+        self.heat_energy_today = self.heating_energy.get(0, 0) - heat_energy_midnight
+        self.heat_energy_predict_offset = {key: heat_energy_midnight - self.heating_energy.get(heat_midnight_minute + offset, 0) for key, _, offset in PREDICTION_SENSORS}
 
         self.mode = self.get_arg("mode", "pump", domain="predheat")
         self.flow_temp = self.get_temperature_arg("flow_temp", 40.0)
