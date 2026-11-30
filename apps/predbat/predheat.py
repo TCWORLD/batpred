@@ -83,6 +83,12 @@ DELTA_CORRECTION = {75: 1.69, 70: 1.55, 65: 1.41, 60: 1.27, 55: 1.13, 50: 1, 45:
 GAS_EFFICIENCY = {0: 0.995, 10: 0.995, 20: 0.99, 30: 0.98, 40: 0.95, 50: 0.90, 60: 0.88, 70: 0.87, 80: 0.86, 90: 0.85, 100: 0.84}
 HEAT_PUMP_EFFICIENCY = {-20: 2.10, -18: 2.15, -16: 2.2, -14: 2.25, -12: 2.3, -10: 2.4, -8: 2.5, -6: 2.6, -4: 2.7, -2: 2.8, 0: 2.9, 2: 3.1, 4: 3.3, 6: 3.6, 8: 3.8, 10: 3.9, 12: 4.1, 14: 4.3, 16: 4.3, 18: 4.3, 20: 4.3}
 
+PREDICTION_SENSORS = {
+    ("h1", "+1hr", 60),
+    ("h2", "+2hrs", 60 * 2),
+    ("h8", "+8hrs", 60 * 8),
+}
+
 
 class PredHeat:
     """
@@ -821,35 +827,28 @@ class PredHeat:
                 attributes={"results": self.display_series(heat_to_predict_stamp), "friendly_name": "Predict heating to target", "state_class": "measurement", "unit_of_measurement": self.display_unit},
             )
             self.set_state(
-                self.prefix + ".internal_temp_h1", state=self.display_temperature(internal_temp_predict_minute[60]), attributes={"friendly_name": "Internal Temperature Predicted +1hr", "state_class": "measurement", "unit_of_measurement": self.display_unit}
-            )
-            self.set_state(
-                self.prefix + ".internal_temp_h2",
-                state=self.display_temperature(internal_temp_predict_minute[60 * 2]),
-                attributes={"friendly_name": "Internal Temperature Predicted +2hr", "state_class": "measurement", "unit_of_measurement": self.display_unit},
-            )
-            self.set_state(
-                self.prefix + ".internal_temp_h8",
-                state=self.display_temperature(internal_temp_predict_minute[60 * 8]),
-                attributes={"friendly_name": "Internal Temperature Predicted +8hrs", "state_class": "measurement", "unit_of_measurement": self.display_unit},
-            )
-            self.set_state(
                 self.prefix + ".heat_energy",
                 state=self.heat_energy_today,
                 attributes={"external": energy_today_external, "results": heat_energy_predict_stamp, "friendly_name": "Predict heating energy", "state_class": "measurement", "unit_of_measurement": "kWh"},
             )
-            self.set_state(self.prefix + ".heat_energy_h1", state=heat_energy_predict_minute[60], attributes={"friendly_name": "Predict heating energy +1hr", "state_class": "measurement", "unit_of_measurement": "kWh"})
-            self.set_state(self.prefix + ".heat_energy_h2", state=heat_energy_predict_minute[60 * 2], attributes={"friendly_name": "Predict heating energy +2hrs", "state_class": "measurement", "unit_of_measurement": "kWh"})
-            self.set_state(self.prefix + ".heat_energy_h8", state=heat_energy_predict_minute[60 * 8], attributes={"friendly_name": "Predict heating energy +8hrs", "state_class": "measurement", "unit_of_measurement": "kWh"})
+            self.set_state(self.prefix + ".cost", state=dp2(cost), attributes={"results": cost_stamp, "friendly_name": "Predicted cost", "state_class": "measurement", "unit_of_measurement": "p"})
             self.set_state(
                 self.prefix + ".volume_temp",
                 state=self.display_temperature(next_volume_temp),
                 attributes={"results": self.display_series(volume_temp_stamp), "friendly_name": "Volume temperature", "state_class": "measurement", "unit_of_measurement": self.display_unit},
             )
-            self.set_state(self.prefix + ".cost", state=dp2(cost), attributes={"results": cost_stamp, "friendly_name": "Predicted cost", "state_class": "measurement", "unit_of_measurement": "p"})
-            self.set_state(self.prefix + ".cost_h1", state=dp2(cost_minute[60]), attributes={"friendly_name": "Predicted cost +1hr", "state_class": "measurement", "unit_of_measurement": "p"})
-            self.set_state(self.prefix + ".cost_h2", state=dp2(cost_minute[60 * 2]), attributes={"friendly_name": "Predicted cost +2hrs", "state_class": "measurement", "unit_of_measurement": "p"})
-            self.set_state(self.prefix + ".cost_h8", state=dp2(cost_minute[60 * 8]), attributes={"friendly_name": "Predicted cost +8hrs", "state_class": "measurement", "unit_of_measurement": "p"})
+            for key, name, offset in PREDICTION_SENSORS:
+                self.set_state(
+                    self.prefix + ".internal_temp_" + key,
+                    state=self.display_temperature(internal_temp_predict_minute[offset]),
+                    attributes={"friendly_name": "Internal Temperature Predicted " + name, "state_class": "measurement", "unit_of_measurement": self.display_unit},
+                )
+                self.set_state(
+                    self.prefix + ".heat_energy_" + key,
+                    state=heat_energy_predict_minute[offset],
+                    attributes={"friendly_name": "Predict heating energy " + name, "state_class": "measurement", "unit_of_measurement": "kWh"},
+                )
+                self.set_state(self.prefix + ".cost_" + key, state=dp2(cost_minute[offset]), attributes={"friendly_name": "Predicted cost " + name, "state_class": "measurement", "unit_of_measurement": "p"})
         return next_volume_temp, internal_temp_predict_minute
 
     def today_cost(self, import_today):
