@@ -83,7 +83,7 @@ DELTA_CORRECTION = {75: 1.69, 70: 1.55, 65: 1.41, 60: 1.27, 55: 1.13, 50: 1, 45:
 GAS_EFFICIENCY = {0: 0.995, 10: 0.995, 20: 0.99, 30: 0.98, 40: 0.95, 50: 0.90, 60: 0.88, 70: 0.87, 80: 0.86, 90: 0.85, 100: 0.84}
 HEAT_PUMP_EFFICIENCY = {-20: 2.10, -18: 2.15, -16: 2.2, -14: 2.25, -12: 2.3, -10: 2.4, -8: 2.5, -6: 2.6, -4: 2.7, -2: 2.8, 0: 2.9, 2: 3.1, 4: 3.3, 6: 3.6, 8: 3.8, 10: 3.9, 12: 4.1, 14: 4.3, 16: 4.3, 18: 4.3, 20: 4.3}
 
-PREDICTION_SENSORS = {
+PREDICTION_SENSOR_OFFSETS = {
     ("h1", "+1hr", 60),
     ("h2", "+2hrs", 60 * 2),
     ("h8", "+8hrs", 60 * 8),
@@ -837,7 +837,7 @@ class PredHeat:
                 state=self.display_temperature(next_volume_temp),
                 attributes={"results": self.display_series(volume_temp_stamp), "friendly_name": "Volume temperature", "state_class": "measurement", "unit_of_measurement": self.display_unit},
             )
-            for key, name, offset in PREDICTION_SENSORS:
+            for key, name, offset in PREDICTION_SENSOR_OFFSETS:
                 self.set_state(
                     self.prefix + ".internal_temp_" + key,
                     state=self.display_temperature(internal_temp_predict_minute[offset]),
@@ -947,7 +947,7 @@ class PredHeat:
         heat_midnight_minute = self.minutes_now - self.day_start_minute
         heat_energy_midnight = self.heating_energy.get(heat_midnight_minute, 0)
         self.heat_energy_today = self.heating_energy.get(0, 0) - heat_energy_midnight
-        self.heat_energy_predict_offset = {key: heat_energy_midnight - self.heating_energy.get(heat_midnight_minute + offset, 0) for key, _, offset in PREDICTION_SENSORS}
+        self.heat_energy_predict_offset = {key: heat_energy_midnight - self.heating_energy.get(heat_midnight_minute + offset, 0) for key, _, offset in PREDICTION_SENSOR_OFFSETS}
 
         self.mode = self.get_arg("mode", "pump", domain="predheat")
         self.flow_temp = self.get_temperature_arg("flow_temp", 40.0)
